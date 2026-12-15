@@ -513,7 +513,7 @@ mod tests {
             .map(|i| format!("extension/file{i}"))
             .collect();
         let files: Vec<_> = names.iter().map(|name| (name.as_str(), "")).collect();
-        assert!(check_directory(&vsix(&files[..1])));
+        assert!(check_directory(&vsix(&files[..MAX_ARCHIVE_ENTRIES])));
         assert!(!check_directory(&vsix(&files)));
     }
 
