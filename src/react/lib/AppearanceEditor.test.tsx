@@ -23,3 +23,8 @@ describe("saved appearance preview", () => {
     });
   }
 });
+
+it('keeps the save progress label readable', async () => {
+  const source = await import('./AppearanceEditor.tsx?raw');
+  expect(source.default).not.toContain('\uFFFD');
+});

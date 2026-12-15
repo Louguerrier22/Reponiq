@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertVsCodeTheme, parseVsCodeTheme } from './vscodeTheme';
+import { convertVsCodeTheme, matchesVariant, parseVsCodeTheme } from './vscodeTheme';
 import { defaultTheme, registryVariables, themeVariables } from './appearance';
 
 describe('parseVsCodeTheme', () => {
@@ -118,4 +118,13 @@ it('rejects registry variants containing only unmapped editor decorations', () =
   expect(() => convertVsCodeTheme({
     name: 'Line numbers', mode: 'dark', colors: { 'editorLineNumber.foreground': '#ffffff' },
   })).toThrow(/supported workbench colors/);
+});
+
+it("recognises the selected variant after the catalogue reloads and storage reorders keys", () => {
+  const item = { name: "Night", mode: "dark" as const, colors: { "editor.background": "#151515" } };
+  const active = convertVsCodeTheme(item);
+  active.dark = Object.fromEntries(Object.entries(active.dark).reverse());
+  expect(matchesVariant(structuredClone(item), active)).toBe(true);
+  expect(matchesVariant({ ...item, colors: { "editor.background": "#AAAAAA" } }, active)).toBe(false);
+  expect(matchesVariant(item, undefined)).toBe(false);
 });

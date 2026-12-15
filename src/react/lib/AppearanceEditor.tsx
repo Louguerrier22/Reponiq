@@ -1,16 +1,18 @@
 import {
   Check,
   Trash2,
+  X,
   FileCode,
   GitBranch,
   Search,
 } from "lucide-react";
 import {
   useState,
+  useRef,
   type CSSProperties,
 } from "react";
 import {
-  effectsFor, styles, type Style,
+  effectsFor, sameTheme, styles, type Style,
   registryVariables,
   themeAttributes,
   themeVariables,
@@ -127,10 +129,6 @@ function validatePreview(theme: RegistryTheme) {
   return theme;
 }
 
-function sameTheme(left: Theme, right: Theme) {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
 function ThemeBrowser({
   theme,
   systemDark,
@@ -147,6 +145,17 @@ function ThemeBrowser({
   const effects = draft.effects ?? effectsFor("classic");
   const saved = draft.saved ?? [];
   const changed = !sameTheme(theme, draft);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const { saved: _library, ...currentLook } = draft;
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  function requestClose() {
+    if (saving) return;
+    if (changed || name.trim()) {
+      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setConfirmClose(true);
+    } else onclose();
+  }
   const patch = (changes: Partial<Theme>) => {
     setProblem("");
     setDraft(current => ({ ...current, ...changes }));
@@ -183,11 +192,33 @@ function ThemeBrowser({
 
   return (
     <DialogContent className="theme-browser" overlayClassName="theme-browser-overlay"
-      onEscapeKeyDown={event => { if (saving) event.preventDefault(); }}
-      onInteractOutside={event => { if (saving) event.preventDefault(); }} showCloseButton={!saving}>
+      onEscapeKeyDown={event => { event.preventDefault(); requestClose(); }}
+      onInteractOutside={event => { event.preventDefault(); requestClose(); }} showCloseButton={false}>
+      <Dialog open={confirmClose} onOpenChange={setConfirmClose}>
+        <DialogContent className="theme-discard" overlayClassName="theme-discard-overlay"
+          showCloseButton={false}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            const previous = previousFocus.current;
+            if (previous?.isConnected && previous.closest(".theme-browser") && !previous.matches(":disabled")) previous.focus();
+            else closeButton.current?.focus();
+          }}
+          onEscapeKeyDown={event => { event.preventDefault(); setConfirmClose(false); }}
+          onInteractOutside={event => event.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Discard theme changes?</DialogTitle>
+            <DialogDescription>Your preview and changes to saved looks will be lost.</DialogDescription>
+          </DialogHeader>
+          <div className="theme-settings-actions">
+            <Button variant="secondary" onClick={() => setConfirmClose(false)}>Keep editing</Button>
+            <Button onClick={onclose}>Discard changes</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <DialogHeader className="theme-browser-header">
         <DialogTitle>Change theme</DialogTitle>
-        <DialogDescription>Choose a style, then pair it with colours from VS Code.</DialogDescription>
+        <Button ref={closeButton} className="theme-close" disabled={saving} aria-label="Close" onClick={requestClose}><X size={16} /></Button>
+        <DialogDescription>Choose a style. The VS Code tab searches Open VSX online.</DialogDescription>
       </DialogHeader>
       <div className="theme-browser-toolbar">
         <ToggleGroup label="Theme source" value={source} disabled={saving} onchange={value => { setLoading(false); setSource(value); }}
@@ -211,7 +242,7 @@ function ThemeBrowser({
               </button>)}
               {personal.length > 0 && <h4>Saved looks</h4>}
               {personal.map(item => <div className="saved-look" key={item.name}>
-                <button type="button" className="look-row" onClick={() => {
+                <button type="button" className="look-row" aria-pressed={sameTheme(currentLook, item.theme)} onClick={() => {
                   setDraft({ ...item.theme, saved });
                   setProblem("");
                 }}><strong>{item.name}</strong><small>{themeName(item.theme)}</small></button>
@@ -221,7 +252,7 @@ function ThemeBrowser({
               </div>)}
               {!options.length && !personal.length && <p role="status">No matching styles.</p>}
             </div>
-          </> : <VSCodePicker onLoading={setLoading} choose={variant => {
+          </> : <VSCodePicker active={draft.imported} onLoading={setLoading} choose={variant => {
             const imported = validatePreview(convertVsCodeTheme(variant, draft.imported));
             patch({ imported, mode: variant.mode, accent: null });
           }} />}
@@ -266,7 +297,7 @@ function ThemeBrowser({
       <div className="theme-browser-footer">
         {problem ? <span role="alert">{problem}</span> : <small>Apply to save all changes.</small>}
         <Button variant="primary" disabled={!changed || saving || loading} onClick={() => void applyTheme()}>
-          {saving ? "Applying�" : changed ? "Apply theme" : "Active theme"}
+          {saving ? "Applying…" : changed ? "Apply theme" : "Active theme"}
         </Button>
       </div>
     </DialogContent>

@@ -84,3 +84,12 @@ export function themeVariables(theme: Theme, systemDark: boolean): Record<string
   }
   return { ...variables, ...surface };
 }
+
+export function sameTheme(left: Theme, right: Theme) {
+  // Rust orders palette keys differently from the editor. List order still matters.
+  function ordered(_key: string, value: unknown) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+  }
+  return left === right || JSON.stringify(left, ordered) === JSON.stringify(right, ordered);
+}

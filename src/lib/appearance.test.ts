@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultTheme, effectsFor, styles, themeAttributes, themeVariables, type Theme } from "./appearance";
+import { defaultTheme, effectsFor, sameTheme, styles, themeAttributes, themeVariables, type Theme } from "./appearance";
 
 const dark = { background: "#141414", foreground: "#eeeeee", primary: "#7788ff", "primary-foreground": "#111111", radius: "6px" };
 const light = { ...dark, background: "#fefefe" };
@@ -27,4 +27,11 @@ describe("Reponiq appearance", () => {
     expect(themeAttributes({ ...prior, effects }, true)["data-ripples"]).toBe("");
     expect(themeAttributes({ ...prior, effects: { ...effects, motion: false } }, true)["data-ripples"]).toBeUndefined();
   });
+});
+
+it("compares saved looks by value after a database round trip", () => {
+  const saved = [{ name: "Work", theme: prior }, { name: "Home", theme: defaultTheme }];
+  expect(sameTheme({ saved, ...prior }, { ...prior, saved })).toBe(true);
+  expect(sameTheme({ ...prior, saved }, { ...prior, saved: [...saved].reverse() })).toBe(false);
+  expect(sameTheme({ ...defaultTheme, imported: undefined }, defaultTheme)).toBe(true);
 });

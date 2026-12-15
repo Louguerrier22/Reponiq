@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { invoke } from "../../lib/diagnostics";
-import { hasWorkbenchColors, parseVsCodeTheme, type VsCodeTheme } from "../../lib/vscodeTheme";
+import type { RegistryTheme } from "../../lib/appearance";
+import { matchesVariant, hasWorkbenchColors, parseVsCodeTheme, type VsCodeTheme } from "../../lib/vscodeTheme";
 import { Button, Input } from "../ui";
 
 type Extension = { id: string; name: string; description: string };
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-export function VSCodePicker({ choose, onLoading }: { onLoading: (busy: boolean) => void; choose: (variant: VsCodeTheme) => void }) {
+export function VSCodePicker({ choose, onLoading, active }: { active?: RegistryTheme; onLoading: (busy: boolean) => void; choose: (variant: VsCodeTheme) => void }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -86,6 +87,7 @@ export function VSCodePicker({ choose, onLoading }: { onLoading: (busy: boolean)
         <Button variant="secondary" onClick={reset}>Back to results</Button>
         <p className="theme-source">{selected}</p>
         {variants.map((item, index) => <button type="button" className="look-row" key={index}
+          aria-pressed={matchesVariant(item, active)}
           onClick={() => { try { choose(item); setError(""); } catch (reason) { setError(message(reason)); } }}>
           <strong>{item.name}</strong><small>{item.mode}</small>
         </button>)}

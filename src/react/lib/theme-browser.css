@@ -316,3 +316,11 @@
 .look-controls input[type=checkbox] { width: 18px; height: 18px; }
 .theme-browser-footer [role=alert] { font-size: .8rem; overflow-wrap: anywhere; }
 .theme-browser-preview { grid-template-columns: minmax(0, 1fr); }
+
+.theme-discard-overlay[data-slot="dialog-overlay"] { z-index: 54; }
+.theme-discard[data-slot="dialog-content"] { z-index: 55; }
+.theme-browser .theme-close { position: absolute; top: 8px; right: 8px; }
+.theme-browser-body { overscroll-behavior: contain; }
+@media (min-width: 691px) {
+  .theme-browser-catalog-scroll, .theme-browser-preview { overscroll-behavior: contain; }
+}

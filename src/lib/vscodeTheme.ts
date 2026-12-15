@@ -263,3 +263,9 @@ export function convertVsCodeTheme(input: VsCodeTheme, previous?: RegistryTheme)
     dark: input.mode === 'dark' ? imported : { ...(previous?.dark ?? palette('dark', {})) },
   };
 }
+
+export function matchesVariant(input: VsCodeTheme, active?: RegistryTheme): boolean {
+  if (!active || active.name !== themeName(input.name)) return false;
+  const current = active[input.mode];
+  return Object.entries(palette(input.mode, input.colors)).every(([key, value]) => current[key] === value);
+}
