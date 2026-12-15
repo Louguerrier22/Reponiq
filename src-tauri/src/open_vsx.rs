@@ -384,8 +384,53 @@ fn parse_jsonc<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
     serde_json::from_slice(&output).map_err(|_| INVALID_ARCHIVE.into())
 }
 
+fn check_directory(bytes: &[u8]) -> bool {
+    // Only single-volume ZIP32 packages are needed. Bound the index before zip allocates it.
+    if bytes.len() > MAX_VSIX_BYTES || bytes.len() < 22 {
+        return false;
+    }
+    let first = bytes.len().saturating_sub(22 + u16::MAX as usize);
+    let Some(offset) = bytes[first..]
+        .windows(4)
+        .rposition(|marker| marker == b"PK\x05\x06")
+    else {
+        return false;
+    };
+    let end = first + offset;
+    let footer = &bytes[end..];
+    let short = |data: &[u8], at: usize| u16::from_le_bytes([data[at], data[at + 1]]) as usize;
+    if footer.len() < 22
+        || footer.len() != 22 + short(footer, 20)
+        || footer[4..8] != [0; 4]
+        || (end >= 20 && &bytes[end - 20..end - 16] == b"PK\x06\x07")
+    {
+        return false;
+    }
+    let count = short(footer, 10);
+    let start = u32::from_le_bytes(footer[16..20].try_into().unwrap()) as usize;
+    let length = u32::from_le_bytes(footer[12..16].try_into().unwrap()) as usize;
+    if count > MAX_ARCHIVE_ENTRIES
+        || short(footer, 8) != count
+        || start.checked_add(length) != Some(end)
+    {
+        return false;
+    }
+    let mut directory = &bytes[start..end];
+    for _ in 0..count {
+        if directory.len() < 46 || !directory.starts_with(b"PK\x01\x02") {
+            return false;
+        }
+        let size = 46 + short(directory, 28) + short(directory, 30) + short(directory, 32);
+        let Some(rest) = directory.get(size..) else {
+            return false;
+        };
+        directory = rest;
+    }
+    directory.is_empty()
+}
+
 fn parse_vsix(bytes: Vec<u8>) -> Result<Vec<VsCodeTheme>, String> {
-    if bytes.len() > MAX_VSIX_BYTES {
+    if !check_directory(&bytes) {
         return Err(INVALID_ARCHIVE.into());
     }
     let zip = ZipArchive::new(Cursor::new(bytes)).map_err(|_| INVALID_ARCHIVE)?;
@@ -460,6 +505,16 @@ mod tests {
             archive.write_all(contents.as_bytes()).unwrap();
         }
         archive.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn rejects_large_directories_before_building_the_index() {
+        let names: Vec<_> = (0..=MAX_ARCHIVE_ENTRIES)
+            .map(|i| format!("extension/file{i}"))
+            .collect();
+        let files: Vec<_> = names.iter().map(|name| (name.as_str(), "")).collect();
+        assert!(check_directory(&vsix(&files[..1])));
+        assert!(!check_directory(&vsix(&files)));
     }
 
     #[test]
