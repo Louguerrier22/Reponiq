@@ -25,6 +25,7 @@ mod appearance;
 mod gitflow;
 mod launch_settings;
 mod oauth;
+mod open_vsx;
 mod pulls;
 mod registry_theme;
 mod repo_actions;
@@ -1833,6 +1834,8 @@ pub fn run() {
             appearance::save_appearance,
             appearance::advance_setup,
             registry_theme::preview_registry_theme,
+            open_vsx::search_vscode_themes,
+            open_vsx::load_vscode_themes,
             launch_settings::fetch_settings,
             launch_settings::save_fetch_settings,
             launch_settings::save_repo_fetch_mode,
