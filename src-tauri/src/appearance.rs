@@ -2,6 +2,7 @@ use super::{background, err, State};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
+const LOOKS_KEY: &str = "appearance-looks-v1";
 const THEME_KEY: &str = "appearance-v1";
 const REGISTRY_THEME_KEY: &str = "appearance-registry-v1";
 const STEP_KEY: &str = "onboarding-step-v1";
@@ -65,9 +66,49 @@ enum TextSize {
     Large,
 }
 
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Style {
+    Classic,
+    Frost,
+    Aurora,
+    Pulse,
+    Paper,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Effects {
+    style: Style,
+    blur: u8,
+    opacity: u8,
+    shadow: bool,
+    glow: bool,
+    ripples: bool,
+    motion: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+struct SavedLook {
+    name: String,
+    theme: Theme,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Looks {
+    effects: Option<Effects>,
+    saved: Vec<SavedLook>,
+}
+
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Theme {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    effects: Option<Effects>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    saved: Vec<SavedLook>,
     preset: Preset,
     mode: Mode,
     palette: Option<Palette>,
@@ -162,7 +203,41 @@ fn theme(db: &Connection) -> Result<Theme, String> {
             imported.validate()?;
         }
     }
+    if let Some(json) = read(db, LOOKS_KEY)? {
+        let looks: Looks = serde_json::from_str(&json)
+            .map_err(|_| "Unsupported saved styles. Your settings were preserved.")?;
+        result.effects = looks.effects;
+        result.saved = looks.saved;
+    }
+    validate_looks(&mut result)?;
     Ok(result)
+}
+
+fn validate_looks(theme: &mut Theme) -> Result<(), String> {
+    if theme.saved.len() > 24 {
+        return Err("Keep up to 24 saved looks.".into());
+    }
+    for item in &mut theme.saved {
+        if !item.theme.saved.is_empty()
+            || item.name.trim().is_empty()
+            || item.name.chars().count() > 48
+            || item.name.chars().any(char::is_control)
+        {
+            return Err("Invalid saved look.".into());
+        }
+        if let Some(imported) = &mut item.theme.imported {
+            imported.validate()?;
+        }
+        validate_looks(&mut item.theme)?;
+    }
+    if theme
+        .effects
+        .as_ref()
+        .is_some_and(|e| e.blur > 30 || !(60..=100).contains(&e.opacity))
+    {
+        return Err("Invalid style settings.".into());
+    }
+    Ok(())
 }
 
 fn advance(db: &mut Connection, expected: SetupStep) -> Result<SetupStep, String> {
@@ -208,28 +283,41 @@ pub(super) async fn appearance_settings(
 
 #[tauri::command]
 pub(super) async fn save_appearance(
-    mut input: Theme,
+    input: Theme,
     state: tauri::State<'_, State>,
 ) -> Result<Theme, String> {
     background(state, |s| {
         let mut db = s.database.lock().map_err(err)?;
-        let tx = db.transaction().map_err(err)?;
-        theme(&tx)?;
-        let mut imported = input.imported.take();
-        if let Some(value) = &mut imported {
-            value.validate()?;
-        }
-        write(&tx, THEME_KEY, &serde_json::to_string(&input).map_err(err)?)?;
-        write(
-            &tx,
-            REGISTRY_THEME_KEY,
-            &serde_json::to_string(&imported).map_err(err)?,
-        )?;
-        tx.commit().map_err(err)?;
-        input.imported = imported;
-        Ok(input)
+        persist(&mut db, input)
     })
     .await
+}
+
+fn persist(db: &mut Connection, mut input: Theme) -> Result<Theme, String> {
+    let tx = db.transaction().map_err(err)?;
+    theme(&tx)?;
+    validate_looks(&mut input)?;
+    // Older readers reject extra fields, so only the original fields go in appearance-v1.
+    let looks = Looks {
+        effects: input.effects.take(),
+        saved: std::mem::take(&mut input.saved),
+    };
+    let mut imported = input.imported.take();
+    if let Some(value) = &mut imported {
+        value.validate()?;
+    }
+    write(&tx, THEME_KEY, &serde_json::to_string(&input).map_err(err)?)?;
+    write(
+        &tx,
+        REGISTRY_THEME_KEY,
+        &serde_json::to_string(&imported).map_err(err)?,
+    )?;
+    write(&tx, LOOKS_KEY, &serde_json::to_string(&looks).map_err(err)?)?;
+    tx.commit().map_err(err)?;
+    input.imported = imported;
+    input.effects = looks.effects;
+    input.saved = looks.saved;
+    Ok(input)
 }
 
 #[tauri::command]
@@ -255,6 +343,44 @@ mod tests {
         )
         .unwrap();
         db
+    }
+
+    #[test]
+    fn styles_survive_old_writes_and_interrupted_saves() {
+        let mut db = database();
+        let old = serde_json::to_string(&Theme::default()).unwrap();
+        write(&db, THEME_KEY, &old).unwrap();
+        let mut next = theme(&db).unwrap();
+        assert!(next.effects.is_none());
+        next.effects = Some(serde_json::from_str(r#"{"style":"frost","blur":12,"opacity":85,"shadow":true,"glow":false,"ripples":false,"motion":true}"#).unwrap());
+        next.saved = vec![SavedLook {
+            name: "Work".into(),
+            theme: next.clone(),
+        }];
+        persist(&mut db, next.clone()).unwrap();
+        assert_eq!(read(&db, THEME_KEY).unwrap().unwrap(), old);
+        write(&db, THEME_KEY, &old).unwrap();
+        assert_eq!(theme(&db).unwrap(), next);
+        db.execute_batch("CREATE TRIGGER interrupt BEFORE UPDATE ON preferences WHEN NEW.key='appearance-looks-v1' BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
+        let replacement = Theme {
+            mode: Mode::Light,
+            imported: Some(serde_json::from_value(serde_json::json!({
+                "name": "Test",
+                "light": {"background":"#fff","foreground":"#111","primary":"#444","primary-foreground":"#eee"},
+                "dark": {"background":"#111","foreground":"#eee","primary":"#bbb","primary-foreground":"#111"}
+            })).unwrap()),
+            ..Theme::default()
+        };
+        assert!(persist(&mut db, replacement.clone()).is_err());
+        assert_eq!(read(&db, THEME_KEY).unwrap().unwrap(), old);
+        assert_eq!(read(&db, REGISTRY_THEME_KEY).unwrap().unwrap(), "null");
+        assert_eq!(theme(&db).unwrap(), next);
+        db.execute_batch("DROP TRIGGER interrupt").unwrap();
+        persist(&mut db, replacement.clone()).unwrap();
+        assert_eq!(theme(&db).unwrap(), replacement);
+        write(&db, LOOKS_KEY, r#"{"new":1}"#).unwrap();
+        assert!(persist(&mut db, next).is_err());
+        assert_eq!(read(&db, LOOKS_KEY).unwrap().unwrap(), r#"{"new":1}"#);
     }
 
     #[test]

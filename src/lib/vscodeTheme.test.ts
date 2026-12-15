@@ -114,3 +114,8 @@ describe('convertVsCodeTheme', () => {
     expect(pair.dark).toEqual(dark.dark);
   });
 });
+it('rejects registry variants containing only unmapped editor decorations', () => {
+  expect(() => convertVsCodeTheme({
+    name: 'Line numbers', mode: 'dark', colors: { 'editorLineNumber.foreground': '#ffffff' },
+  })).toThrow(/supported workbench colors/);
+});

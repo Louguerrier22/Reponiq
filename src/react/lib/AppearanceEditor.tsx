@@ -1,24 +1,16 @@
 import {
   Check,
-  ChevronLeft,
-  ChevronRight,
+  Trash2,
   FileCode,
   GitBranch,
-  Link,
   Search,
 } from "lucide-react";
 import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
   useState,
   type CSSProperties,
-  type FormEvent,
 } from "react";
-import { api } from "../../lib/api";
 import {
-  defaultTheme,
+  effectsFor, styles, type Style,
   registryVariables,
   themeAttributes,
   themeVariables,
@@ -36,8 +28,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../shadcn/dialog";
-import { Button, Field, Input, ToggleGroup } from "../ui";
-import { themeCatalog, type ThemeCatalogItem } from "./themeCatalog";
+import { Button, Input, ToggleGroup } from "../ui";
+import { VSCodePicker } from "./VSCodePicker";
+import { convertVsCodeTheme } from "../../lib/vscodeTheme";
 import "./theme-browser.css";
 
 type Props = {
@@ -48,8 +41,6 @@ type Props = {
   oncontinue?: () => void;
 };
 
-const pageSize = 10;
-const bundled = "reponiq";
 const modes = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
@@ -146,333 +137,136 @@ function ThemeBrowser({
   onsave,
   onclose,
 }: Pick<Props, "theme" | "systemDark" | "onsave"> & { onclose: () => void }) {
-  const searchId = useId();
-  const urlId = useId();
-  const catalogScroll = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(0);
-  const [selection, setSelection] = useState<string | null>(
-    sameTheme(theme, { ...defaultTheme, mode: theme.mode }) ? bundled : null,
-  );
-  const [mode, setMode] = useState(theme.mode);
-  const [catalogPreviews, setCatalogPreviews] = useState<
-    Record<string, { theme: RegistryTheme } | { error: string }>
-  >({});
-  const [imported, setImported] = useState<{
-    url: string;
-    theme: RegistryTheme;
-  }>();
-  const [showImport, setShowImport] = useState(false);
-  const [url, setUrl] = useState("");
-  const [pending, setPending] = useState<string>();
+  const [draft, setDraft] = useState(theme);
+  const [source, setSource] = useState("local");
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<{
-    selection: string | null;
-    message: string;
-  }>();
-
-  const entries = [
-    { name: "Reponiq", source: "In app", url: bundled },
-    ...themeCatalog,
-  ];
-  const filtered = entries.filter((entry) =>
-    [entry.name, entry.source, entry.url !== bundled ? "External" : "Reponiq"]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const visible = filtered.slice(page * pageSize, (page + 1) * pageSize);
-  const selected = themeCatalog.find((entry) => entry.url === selection);
-  const importedSelected = imported?.url === selection ? imported : undefined;
-  const selectedResult = selected && catalogPreviews[selected.url];
-  const externalPreview =
-    selectedResult && "theme" in selectedResult
-      ? selectedResult.theme
-      : importedSelected?.theme;
-  const preview =
-    selection === null
-      ? { ...theme, mode }
-      : selection === bundled
-        ? { ...defaultTheme, mode }
-        : externalPreview && { ...defaultTheme, mode, imported: externalPreview };
-  const displayMode =
-    mode === "system" ? (systemDark ? "dark" : "light") : mode;
-  const name = selected?.name ?? themeName(preview ?? theme);
-  const external = Boolean(selected || importedSelected || preview?.imported);
-  const source = selected?.source ?? (external ? "Theme link" : "");
-  const changed = preview && !sameTheme(preview, theme);
-
-  function goToPage(next: number) {
-    setPage(next);
-    catalogScroll.current?.scrollTo({ top: 0 });
-  }
-
-  const loadPreview = useCallback(async (address: string, item?: ThemeCatalogItem) => {
-    setProblem(undefined);
-    setPending(address);
-    try {
-      const result = validatePreview(await api.previewRegistryTheme(address));
-      if (item) {
-        setCatalogPreviews((previous) => ({
-          ...previous,
-          [item.url]: { theme: { ...result, name: item.name } },
-        }));
-      } else {
-        setImported({ url: address, theme: result });
-        setSelection(address);
-        setShowImport(false);
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (item) {
-        setCatalogPreviews((previous) => ({
-          ...previous,
-          [item.url]: { error: message },
-        }));
-      } else {
-        setProblem({ selection: null, message });
-      }
-    } finally {
-      setPending(undefined);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (selected && !selectedResult && !pending && !saving) {
-      void loadPreview(selected.url, selected);
-    }
-  }, [selected, selectedResult, pending, saving, loadPreview]);
+  const [problem, setProblem] = useState("");
+  const [name, setName] = useState("");
+  const [query, setQuery] = useState("");
+  const effects = draft.effects ?? effectsFor("classic");
+  const saved = draft.saved ?? [];
+  const changed = !sameTheme(theme, draft);
+  const patch = (changes: Partial<Theme>) => {
+    setProblem("");
+    setDraft(current => ({ ...current, ...changes }));
+  };
+  const customize = (changes: Partial<typeof effects>) => patch({ effects: { ...effects, ...changes } });
+  const matches = (value: string) => value.toLowerCase().includes(query.trim().toLowerCase());
+  const options = (Object.keys(styles) as Style[]).filter(key => matches(styles[key].label));
+  const personal = saved.filter(item => matches(item.name));
 
   async function applyTheme() {
-    if (!preview || saving || pending) return;
     setSaving(true);
-    setProblem(undefined);
     try {
-      await onsave(preview);
+      await onsave(draft);
       onclose();
     } catch (error) {
-      setProblem({
-        selection,
-        message: error instanceof Error ? error.message : String(error),
-      });
-    } finally {
+      setProblem(String(error));
       setSaving(false);
     }
   }
 
-  function submitLink(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const address = url.trim();
-    if (!address || pending || saving) return;
-    const item = themeCatalog.find((entry) => entry.url === address);
-    if (item) {
-      setSelection(item.url);
-      setShowImport(false);
+  function saveLook() {
+    const label = name.trim();
+    if (!label) return;
+    if (saved.some(item => item.name.toLowerCase() === label.toLowerCase())) {
+      setProblem("Choose a different name for this look.");
       return;
     }
-    void loadPreview(address);
+    const { saved: _, ...snapshot } = draft;
+    patch({ saved: [...saved, { name: label, theme: snapshot }] });
+    setName("");
+    setSource("local");
+    setQuery("");
   }
 
   return (
-    <DialogContent
-      className="theme-browser"
-      overlayClassName="theme-browser-overlay"
-      onEscapeKeyDown={(event) => {
-        if (saving) event.preventDefault();
-      }}
-      onInteractOutside={(event) => {
-        if (saving) event.preventDefault();
-      }}
-      showCloseButton={!saving}
-    >
+    <DialogContent className="theme-browser" overlayClassName="theme-browser-overlay"
+      onEscapeKeyDown={event => { if (saving) event.preventDefault(); }}
+      onInteractOutside={event => { if (saving) event.preventDefault(); }} showCloseButton={!saving}>
       <DialogHeader className="theme-browser-header">
         <DialogTitle>Change theme</DialogTitle>
-        <DialogDescription>
-          Preview a theme in Light, Dark, or System before applying it.
-        </DialogDescription>
+        <DialogDescription>Choose a style, then pair it with colours from VS Code.</DialogDescription>
       </DialogHeader>
       <div className="theme-browser-toolbar">
-        <div className="theme-browser-search">
-          <Search aria-hidden="true" size={16} />
-          <Input
-            id={searchId}
-            aria-label="Search themes"
-            placeholder="Search themes"
-            type="search"
-            value={query}
-            onValueChange={(value) => {
-              setQuery(value);
-              goToPage(0);
-            }}
-          />
-        </div>
-        <Button
-          variant="secondary"
-          aria-expanded={showImport}
-          aria-controls={showImport ? urlId + "-form" : undefined}
-          disabled={saving || Boolean(pending)}
-          onClick={() => {
-            setShowImport(!showImport);
-            setProblem(undefined);
-          }}
-        >
-          <Link size={15} /> Import link
-        </Button>
+        <ToggleGroup label="Theme source" value={source} disabled={saving} onchange={value => { setLoading(false); setSource(value); }}
+          options={[{ value: "local", label: "In app" }, { value: "vscode", label: "VS Code" }]} />
       </div>
-      {showImport && (
-        <form
-          id={urlId + "-form"}
-          className="theme-link-form"
-          onSubmit={submitLink}
-        >
-          <Field label="Theme JSON link" id={urlId}>
-            <Input
-              id={urlId}
-              type="url"
-              placeholder="https://…/theme.json"
-              value={url}
-              disabled={Boolean(pending)}
-              onValueChange={(value) => {
-                setUrl(value);
-                setProblem(undefined);
-              }}
-            />
-          </Field>
-          <Button
-            type="submit"
-            variant="secondary"
-            disabled={!url.trim() || Boolean(pending)}
-          >
-            {pending === url.trim() ? "Loading…" : "Preview theme"}
-          </Button>
-          {problem?.selection === null && (
-            <p role="alert" className="connection-error">
-              {problem.message}
-            </p>
-          )}
-        </form>
-      )}
-      <div className="theme-browser-body">
-        <section className="theme-browser-catalog" aria-label="Theme catalog">
-          <div className="theme-browser-catalog-scroll" ref={catalogScroll}>
-            {visible.length ? (
-              <ul className="theme-browser-tiles">
-                {visible.map((entry) => {
-                  const isExternal = "swatches" in entry;
-                  const swatches = isExternal
-                    ? entry.swatches[displayMode]
-                    : displayMode === "dark"
-                      ? ["#24252b", "#292a31", "#c4b8fa"]
-                      : ["#f2eef7", "#faf8ff", "#59448f"];
-                  return (
-                    <li key={entry.url}>
-                      <SampleButton
-                        variant="ghost"
-                        aria-pressed={selection === entry.url}
-                        disabled={saving || (showImport && Boolean(pending))}
-                        onClick={() => {
-                          setSelection(entry.url);
-                          setShowImport(false);
-                          setProblem(undefined);
-                        }}
-                      >
-                        <span
-                          className="theme-tile-swatches"
-                          aria-hidden="true"
-                        >
-                          {swatches.map((color, index) => (
-                            <i key={index} style={{ backgroundColor: color }} />
-                          ))}
-                        </span>
-                        <span className="theme-tile-caption">
-                          <strong>{entry.name}</strong>
-                          <small>
-                            {isExternal
-                              ? "External · " + entry.source
-                              : "In app"}
-                          </small>
-                        </span>
-                      </SampleButton>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="theme-empty">No themes match your search.</p>
-            )}
-          </div>
-          <nav className="theme-browser-pagination" aria-label="Theme pages">
-            <Button
-              variant="ghost"
-              aria-label="Previous page"
-              disabled={page === 0}
-              onClick={() => goToPage(page - 1)}
-            >
-              <ChevronLeft size={16} /> Previous
-            </Button>
-            <span aria-live="polite">
-              {page + 1} / {pageCount}
-            </span>
-            <Button
-              variant="ghost"
-              aria-label="Next page"
-              disabled={page + 1 >= pageCount}
-              onClick={() => goToPage(page + 1)}
-            >
-              Next <ChevronRight size={16} />
-            </Button>
-          </nav>
+      <fieldset disabled={saving} className="theme-browser-body">
+        <section className="theme-browser-catalog" aria-label="Theme library">
+          {source === "local" ? <>
+            <div className="theme-browser-toolbar">
+              <div className="theme-browser-search">
+                <Search size={16} aria-hidden />
+                <Input aria-label="Search styles" placeholder="Search styles" value={query} onValueChange={setQuery} />
+              </div>
+            </div>
+            <div className="theme-browser-catalog-scroll">
+              {options.map(key => <button type="button" key={key} className="look-row"
+                aria-pressed={effects.style === key} onClick={() => patch({ effects: effectsFor(key) })}>
+                <span className={"look-icon look-" + key} aria-hidden />
+                <strong>{styles[key].label}</strong><small>{styles[key].detail}</small>
+                {effects.style === key && <Check size={16} aria-hidden />}
+              </button>)}
+              {personal.length > 0 && <h4>Saved looks</h4>}
+              {personal.map(item => <div className="saved-look" key={item.name}>
+                <button type="button" className="look-row" onClick={() => {
+                  setDraft({ ...item.theme, saved });
+                  setProblem("");
+                }}><strong>{item.name}</strong><small>{themeName(item.theme)}</small></button>
+                <Button aria-label={"Remove " + item.name} onClick={() => patch({ saved: saved.filter(other => other !== item) })}>
+                  <Trash2 size={15} />
+                </Button>
+              </div>)}
+              {!options.length && !personal.length && <p role="status">No matching styles.</p>}
+            </div>
+          </> : <VSCodePicker onLoading={setLoading} choose={variant => {
+            const imported = validatePreview(convertVsCodeTheme(variant, draft.imported));
+            patch({ imported, mode: variant.mode, accent: null });
+          }} />}
         </section>
         <section className="theme-browser-preview" aria-label="Selected theme">
-          <div className="theme-preview-title">
-            <h3>{name}</h3>
-            <SourceTag external={external} />
+          <div className="theme-preview-title"><h3>{themeName(draft)}</h3><Badge>{styles[effects.style].label}</Badge></div>
+          <ToggleGroup label="Preview mode" options={modes} value={draft.mode}
+            onchange={value => patch({ mode: value as Theme["mode"] })} />
+          <ThemePreview theme={draft} systemDark={systemDark} />
+          {draft.imported && <Button variant="secondary" disabled={loading} onClick={() => patch({ imported: undefined, accent: null })}>Use Reponiq colours</Button>}
+          <details className="look-controls">
+            <summary>Customise style</summary>
+            {([
+              ["accent", "Accent", ["lavender", "indigo", "teal", "rose"]],
+              ["radius", "Corners", ["square", "soft", "rounded"]],
+              ["density", "Spacing", ["compact", "comfortable"]],
+              ["text_size", "Text size", ["standard", "large"]],
+            ] as const).map(([key, label, values]) => <label key={key}>{label}
+              <select value={draft[key] ?? ""} onChange={event => patch({ [key]: event.target.value || null })}>
+                <option value="">Theme default</option>
+                {values.map(value => <option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}
+              </select>
+            </label>)}
+            <label>Opacity {effects.opacity}%<input type="range" min="60" max="100" value={effects.opacity}
+              onChange={event => customize({ opacity: event.target.valueAsNumber })} /></label>
+            <label>Blur {effects.blur}px<input type="range" min="0" max="30" value={effects.blur} disabled={effects.opacity === 100}
+              onChange={event => customize({ blur: event.target.valueAsNumber })} /></label>
+            {effects.opacity === 100 && <small>Lower opacity to enable blur.</small>}
+            {(["shadow","glow","motion","ripples"] as const).map(key => <label key={key}>
+              {key[0].toUpperCase()+key.slice(1)}
+              <input type="checkbox" checked={effects[key]} disabled={key === "ripples" && !effects.motion}
+                onChange={event => customize({ [key]: event.target.checked })} />
+            </label>)}
+          </details>
+          <div className="saved-look">
+            <Input aria-label="Look name" placeholder="Name this look" maxLength={48} value={name} onValueChange={setName} />
+            <Button variant="secondary" disabled={loading || !name.trim() || saved.length >= 24} onClick={saveLook}>Add look</Button>
           </div>
-          {source && <p className="theme-source">{source}</p>}
-          <fieldset disabled={saving}>
-            <legend className="sr-only">Preview mode</legend>
-            <ToggleGroup
-              label="Preview mode"
-              options={modes}
-              value={mode}
-              onchange={(value) => setMode(value as Theme["mode"])}
-            />
-          </fieldset>
-          {preview ? (
-            <ThemePreview theme={preview} systemDark={systemDark} />
-          ) : selected && selectedResult && "error" in selectedResult && pending !== selection ? (
-            <div className="theme-preview-status">
-              <p role="alert" className="connection-error">
-                {selectedResult.error}
-              </p>
-              <Button
-                variant="secondary"
-                disabled={Boolean(pending)}
-                onClick={() => void loadPreview(selected.url, selected)}
-              >
-                Retry preview
-              </Button>
-            </div>
-          ) : (
-            <p role="status" className="theme-preview-status">
-              Loading preview…
-            </p>
-          )}
-          {problem && problem.selection === selection && !showImport && (
-            <p role="alert" className="connection-error">
-              {problem.message}
-            </p>
-          )}
+          {saved.length >= 24 && <small>Remove a saved look to add another.</small>}
         </section>
-      </div>
+      </fieldset>
       <div className="theme-browser-footer">
-        <Button
-          variant="primary"
-          disabled={!changed || saving || Boolean(pending)}
-          onClick={() => void applyTheme()}
-        >
-          {saving ? "Applying…" : preview && !changed ? "Active theme" : "Apply theme"}
+        {problem ? <span role="alert">{problem}</span> : <small>Apply to save all changes.</small>}
+        <Button variant="primary" disabled={!changed || saving || loading} onClick={() => void applyTheme()}>
+          {saving ? "Applying�" : changed ? "Apply theme" : "Active theme"}
         </Button>
       </div>
     </DialogContent>
@@ -492,7 +286,7 @@ export default function AppearanceEditor({
     <div className="appearance-editor">
       <div className="theme-preview-title">
         <h3>{themeName(theme)}</h3>
-        <Badge>Active</Badge>
+        <Badge>{styles[theme.effects?.style ?? "classic"].label}</Badge>
         <SourceTag external={Boolean(theme.imported)} />
       </div>
       <ThemePreview theme={theme} systemDark={systemDark} />

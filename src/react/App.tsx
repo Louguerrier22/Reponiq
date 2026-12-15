@@ -52,7 +52,7 @@ import {
 } from "../lib/api";
 import {
   defaultTheme,
-  registryVariables,
+  appearanceVariables,
   themeAttributes,
   themeVariables,
   type SetupStep,
@@ -294,7 +294,7 @@ function createView(lifecycle: Lifecycle<Props>) {
       else document.documentElement.setAttribute(key, value);
     }
     const tokens = themeVariables(theme.value, systemDark.value);
-    for (const variable of registryVariables) {
+    for (const variable of appearanceVariables) {
       if (tokens[variable])
         document.documentElement.style.setProperty(variable, tokens[variable]);
       else document.documentElement.style.removeProperty(variable);

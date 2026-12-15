@@ -36,9 +36,11 @@ On Linux, Create and Clone require a parent folder owned by your account that ot
 
 ## Appearance
 
-Choose **Change theme** in setup or **Settings → General → Appearance**. Select the built-in Reponiq theme or preview a catalog theme in Light, Dark, or System mode. Use **Import link** for a supported public theme JSON file. Select **Apply theme** to save your choice.
+Choose **Change theme** in setup or **Settings → General → Appearance**. Under **In app**, pick Classic, Frost, Aurora, Pulse or Paper. Open **Customise style** to adjust the accent, spacing, corners and effects.
 
-![Theme browser with a sample workbench preview](reponiq-theme.png)
+Choose **VS Code** to search Open VSX or **Import JSON** to open a local colour theme. Pick a variant to preview it with your style. Check Light, Dark and System before applying. **Use Reponiq colours** restores the built-in palette.
+
+To reuse a combination, enter a name and choose **Add look**. **Apply theme** saves the active preview and any changes to saved looks. Closing the picker without applying discards the changes.
 
 ## Changes, branches and commits
 

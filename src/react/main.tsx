@@ -4,6 +4,8 @@ import "./shadcn.css";
 import "../style.css";
 import "../theme.css";
 import "./workspace.css";
+import "./styles.css";
+import "./ripples";
 import { captureLog, flushLogs, startDiagnostics } from "../lib/diagnostics";
 
 const stopDiagnostics = startDiagnostics();

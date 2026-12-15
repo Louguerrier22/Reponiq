@@ -26,7 +26,7 @@ Version 1.1 and later support signed updates for Windows NSIS and Linux AppImage
 
 `src/react/App.tsx` owns workspace orchestration, `src/react/lib/Modal.tsx` owns shared dialog focus behavior, and `src/lib/api.ts` owns typed IPC and filtering. `src-tauri/src/lib.rs` owns bounded worker commands, Git, SQLite, GitHub, and the tray. `src-tauri/src/storage.rs` owns the rename-compatible storage selection. Keep compatible database contracts and use isolated fixtures for tests.
 
-`components.json` configures the official shadcn CLI. Use reviewed registry items when developing UI components. The theme browser pages through a curated catalog from shadcn/ui and tweakcn. It downloads only the requested theme and previews its validated light and dark color tokens and radius. Public links to supported theme JSON files can also be imported. Applying a theme stores it through the existing appearance preference, including offline use after restart. Existing appearance preferences remain readable. Component and block installation is a source-code change made during development.
+`components.json` configures the official shadcn CLI. Use reviewed registry items when developing UI components. The theme browser searches Open VSX when the VS Code tab opens. It reads workbench colours from the selected package or a local JSON file. The active palette and named looks work offline after saving. Check both light and dark modes and confirm that choosing a palette preserves the selected style. Component and block installation is a source-code change made during development.
 
 ## Dependency notices
 

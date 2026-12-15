@@ -8,6 +8,10 @@ GitHub personal access tokens are validated with GitHub.com and stored in the OS
 
 Normal Git error messages expose a generic status. Live logs additionally store bounded, redacted Git stderr and application diagnostics locally. Log redaction handles common credential fields and known account secrets, but is not a substitute for reviewing private details before sharing. API errors do not echo response bodies. Never paste tokens into logs, issues, screenshots, or pull requests. Revoke compromised tokens through GitHub. Use fine-grained read-only Actions permissions for monitoring alone. PR review and merge require additional write permissions; browser public_repo/repo scopes are broader and are disclosed before sign-in.
 
+## Theme downloads
+
+Opening the VS Code tab sends a catalogue request to Open VSX. Search text and the page offset go to `open-vsx.org`. Selecting an extension fetches its metadata and package from Open VSX or `openvsx.eclipsecontent.org`. Reponiq reads the manifest and colour files in memory without running extension code. The package limit is 24 MiB. Saved colours and personal looks stay in the local preferences database. Importing a local JSON file does not upload its contents.
+
 ## Trust boundaries
 
 Tauri exposes an explicit IPC command allowlist and minimal desktop capabilities. Git receives argument arrays without a shell. Register only repositories you trust: Git hooks, filters, helpers, signing tools, and configured remotes remain executable behavior under your local account. Reponiq is not a sandbox for hostile repositories.

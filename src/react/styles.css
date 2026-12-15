@@ -1,0 +1,80 @@
+/* Each sample owns its effects, regardless of the active application style. */
+[data-style] {
+  --edge-light: transparent;
+  --surface-shadow: 0 0 transparent;
+  --surface-wash: none;
+}
+[data-style][data-shadow] {
+  --surface-shadow: 0 10px 28px color-mix(in srgb, black 18%, transparent);
+}
+[data-style][data-glow] {
+  --edge-light: color-mix(in srgb, var(--primary) 24%, transparent);
+}
+[data-style="aurora"] {
+  --surface-wash: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 72%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--ring) 13%, transparent), transparent 66%);
+}
+[data-style="frost"] {
+  --surface-wash: linear-gradient(135deg, #ffffff12, transparent 47%, #ffffff06);
+}
+:root[data-style]:is([data-shadow],[data-glow]) :is(.workspace-sidebar .sidebar,.modal,[data-slot="dialog-content"]),
+.theme-sample:is([data-shadow],[data-glow]) .theme-sample-file {
+  box-shadow: var(--surface-shadow), inset 0 0 28px var(--edge-light);
+}
+:root[data-style] :is(.workspace-sidebar .sidebar,.modal,[data-slot="dialog-content"],[data-slot="dropdown-menu-content"]),
+.theme-sample .theme-sample-header {
+  background-image: var(--surface-wash);
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    :root[data-surface] :is(.modal,[data-slot="dialog-content"],[data-slot="dropdown-menu-content"]),
+    .theme-sample[data-surface] .theme-sample-header {
+      background-color: color-mix(in srgb, var(--popover) var(--surface-opacity), transparent);
+      backdrop-filter: blur(var(--surface-blur));
+    }
+    :root[data-surface] .workspace-sidebar .sidebar {
+      background-color: color-mix(in srgb, var(--registry-sidebar, var(--background)) var(--surface-opacity), transparent);
+      backdrop-filter: blur(var(--surface-blur));
+    }
+  }
+}
+:root[data-style="paper"] :is(.panel,.repository-card,.sidebar,.modal,[data-slot="button"]),
+.theme-sample[data-style="paper"] :is(.theme-sample-file,.theme-sample-header) {
+  border: 1px solid color-mix(in srgb, var(--foreground) 30%, var(--background));
+  box-shadow: none;
+}
+:root[data-style="pulse"] :is([data-slot="button"],[data-sidebar="menu-button"]):hover,
+.theme-sample[data-style="pulse"] [data-slot="button"] {
+  outline: 1px solid var(--ring);
+  outline-offset: 2px;
+}
+:root[data-still] *, :root[data-still] *::before, :root[data-still] *::after {
+  transition-duration: 0s !important;
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+.reponiq-ripple {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2147483646;
+  overflow: hidden;
+}
+.reponiq-ripple::before {
+  content: "";
+  position: absolute;
+  width: var(--diameter);
+  height: var(--diameter);
+  left: var(--x);
+  top: var(--y);
+  border-radius: 50%;
+  background: currentColor;
+  animation: reponiq-ink 420ms ease-out forwards;
+}
+@keyframes reponiq-ink {
+  from { transform: translate(-50%, -50%) scale(0); opacity: .26; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reponiq-ripple { display: none; }
+}

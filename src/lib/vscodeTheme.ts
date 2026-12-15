@@ -108,6 +108,10 @@ function themeMode(type: unknown, colors: Record<string, string>): VsCodeTheme['
   return channels[3] === 255 && luminance(channels) > 0.18 ? 'light' : 'dark';
 }
 
+export function hasWorkbenchColors(colors: Record<string, string>): boolean {
+  return Object.entries(colors).some(([key, value]) => workbenchKeys.has(key) && isColor(value));
+}
+
 export function parseVsCodeTheme(text: string, filename: string): VsCodeTheme {
   if (text.length > maxThemeBytes || new TextEncoder().encode(text).length > maxThemeBytes) {
     throw new Error('The VS Code theme file is too large (maximum 512 KiB).');
@@ -126,7 +130,7 @@ export function parseVsCodeTheme(text: string, filename: string): VsCodeTheme {
   const colors = Object.fromEntries(
     entries.flatMap(([key, value]) => colorKey.test(key) && isColor(value) ? [[key, value.toLowerCase()]] : []),
   );
-  if (!Object.keys(colors).some((key) => workbenchKeys.has(key))) {
+  if (!hasWorkbenchColors(colors)) {
     if (typeof theme.include === 'string' && theme.include.trim()) {
       throw new Error('This file inherits its workbench colors. Import the base theme file instead.');
     }
@@ -251,6 +255,7 @@ function palette(mode: VsCodeTheme['mode'], colors: VsCodeTheme['colors']): Reco
 }
 
 export function convertVsCodeTheme(input: VsCodeTheme, previous?: RegistryTheme): RegistryTheme {
+  if (!hasWorkbenchColors(input.colors)) throw new Error('This VS Code theme has no supported workbench colors.');
   const imported = palette(input.mode, input.colors);
   return {
     name: themeName(input.name),

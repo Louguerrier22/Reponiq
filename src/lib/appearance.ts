@@ -4,7 +4,24 @@ export type RegistryTheme = {
   dark: Record<string, string>;
 };
 
+export const styles = {
+  classic: { label: 'Classic', detail: 'Original Reponiq' },
+  frost: { label: 'Frost', detail: 'Translucent glass' },
+  aurora: { label: 'Aurora', detail: 'Soft edge light' },
+  pulse: { label: 'Pulse', detail: 'Ink ripples' },
+  paper: { label: 'Paper', detail: 'Matte, fine lines' },
+};
+export type Style = keyof typeof styles;
+export function effectsFor(style: Style) {
+  return {
+    style, blur: style === 'frost' ? 18 : 0, opacity: style === 'frost' ? 82 : 100,
+    shadow: style === 'frost' || style === 'aurora', glow: style === 'aurora',
+    ripples: style === 'pulse', motion: style !== 'paper',
+  };
+}
 export type Theme = {
+  effects?: ReturnType<typeof effectsFor>;
+  saved?: { name: string; theme: Omit<Theme, 'saved'> }[];
   preset: 'reponiq' | 'nova' | 'lyra';
   mode: 'light' | 'dark' | 'system';
   palette: 'graphite' | 'neutral' | 'slate' | null;
@@ -32,6 +49,12 @@ export function themeAttributes(theme: Theme, systemDark: boolean) {
   const preset = presets[theme.preset];
   const mode = theme.mode === 'system' ? (systemDark ? 'dark' : 'light') : theme.mode;
   return {
+    'data-style': theme.effects?.style ?? 'classic',
+    'data-surface': theme.effects && theme.effects.opacity < 100 ? '' : undefined,
+    'data-shadow': theme.effects?.shadow ? '' : undefined,
+    'data-glow': theme.effects?.glow ? '' : undefined,
+    'data-still': theme.effects?.motion === false ? '' : undefined,
+    'data-ripples': theme.effects?.ripples && theme.effects.motion ? '' : undefined,
     'data-theme-mode': mode,
     'data-theme-palette': theme.palette ?? preset.palette,
     'data-theme-accent': theme.accent ?? preset.accent,
@@ -45,13 +68,19 @@ export function themeAttributes(theme: Theme, systemDark: boolean) {
 const sharedColors = ['background','foreground','card','popover','primary','primary-foreground','muted','muted-foreground','border','ring'] as const;
 const registryColors = ['card-foreground','popover-foreground','secondary','secondary-foreground','accent','accent-foreground','input','destructive','sidebar','sidebar-foreground','sidebar-primary','sidebar-primary-foreground','sidebar-accent','sidebar-accent-foreground','sidebar-border','sidebar-ring'] as const;
 export const registryVariables = [...sharedColors.map(key => '--'+key), ...registryColors.map(key => '--registry-'+key), '--radius'];
+export const appearanceVariables = [...registryVariables, '--surface-opacity', '--surface-blur'];
 
 export function themeVariables(theme: Theme, systemDark: boolean): Record<string, string> {
-  if (!theme.imported) return {};
+  const surface = { '--surface-opacity': (theme.effects?.opacity ?? 100)+'%', '--surface-blur': (theme.effects?.blur ?? 0)+'px' };
+  if (!theme.imported) return surface;
   const mode = themeAttributes(theme,systemDark)['data-theme-mode'];
   const colors = theme.imported[mode];
   const entries = sharedColors.filter(key=>colors[key]).map(key=>['--'+key,colors[key]]);
   entries.push(...registryColors.filter(key=>colors[key]).map(key=>['--registry-'+key,colors[key]]));
   if (theme.radius===null && colors.radius) entries.push(['--radius',colors.radius]);
-  return Object.fromEntries(entries);
+  const variables = Object.fromEntries(entries);
+  if (theme.accent) {
+    for (const key of ['--primary','--primary-foreground','--ring']) delete variables[key];
+  }
+  return { ...variables, ...surface };
 }
