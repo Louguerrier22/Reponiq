@@ -49,6 +49,12 @@ jobs:
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 45
     steps:
+      - name: Configure fixture identity on GitHub-hosted runners
+        if: ${{ !inputs.package_only && runner.environment == 'github-hosted' && github.repository == 'Louguerrier22/Reponiq' }}
+        shell: bash
+        run: |
+          git config --global user.name 'Louguerrier22'
+          git config --global user.email '195945833+Louguerrier22@users.noreply.github.com'
       - name: Verify Git identity for temporary repository tests
         if: ${{ !inputs.package_only }}
         shell: bash
