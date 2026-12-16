@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.9 (Beta)
+## 1.3.0
 
 - Mix VS Code colours with Classic, Frost, Aurora, Pulse or Paper. Preview changes and save named looks in setup or Appearance settings.
 - Search Open VSX for themes or import a local JSON or JSONC file offline. Reponiq reads colours without running extension code.
