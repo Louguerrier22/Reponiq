@@ -1,4 +1,4 @@
-Reponiq v1.2.0 — third-party notices
+Reponiq v1.2.8 — third-party notices
 
 Reponiq source and original artwork: MIT; see LICENSE.
 Dependencies remain under their respective licenses. Dependency sources are unmodified.
@@ -345,9 +345,15 @@ Source: https://crates.io/crates/concurrent-queue/2.5.0
 Authors: Stjepan Glavina <stjepang@gmail.com>; Taiki Endo <te316e89@gmail.com>; John Nunley <dev@notgull.net>
 License texts: 954f335b8baf5e1a, 30fefc3a7d6a0041
 
-cookie 0.18.2
+constant_time_eq 0.6.2
+License: CC0-1.0 OR MIT-0 OR Apache-2.0
+Source: https://crates.io/crates/constant_time_eq/0.6.2
+Authors: Cesar Eduardo Barros <cesarb@cesarb.eti.br>
+License texts: 85ad950cce8752f7, 6d489af6292662d9, ee3c852dd133c6ca
+
+cookie 0.18.4
 License: MIT OR Apache-2.0
-Source: https://crates.io/crates/cookie/0.18.2
+Source: https://crates.io/crates/cookie/0.18.4
 Authors: Sergio Benitez <sb@sergio.bz>; Alex Crichton <alex@alexcrichton.com>
 License texts: c859d211879e327d, 47c8d25246e6cb7b
 
@@ -712,9 +718,9 @@ Source: https://crates.io/crates/foreign-types-shared/0.3.1
 Authors: Steven Fackler <sfackler@gmail.com>
 License texts: 6dc0e068dcf3a5bc, c9067b1cc20b89f5
 
-form_urlencoded 1.2.2
+form_urlencoded 1.2.3
 License: MIT OR Apache-2.0
-Source: https://crates.io/crates/form_urlencoded/1.2.2
+Source: https://crates.io/crates/form_urlencoded/1.2.3
 Authors: The rust-url developers
 License texts: 954f335b8baf5e1a, 33ed9a8ecf556f16
 
@@ -1375,6 +1381,11 @@ Source: https://crates.io/crates/new_debug_unreachable/1.0.6
 Authors: Matt Brubeck <mbrubeck@limpet.net>; Jonathan Reem <jonathan.reem@gmail.com>
 License texts: 42d8a095dbffdf17
 
+nix 0.32.0
+License: MIT
+Source: https://crates.io/crates/nix/0.32.0
+License texts: b9b039b5058cfe96
+
 num-conv 0.2.2
 License: MIT OR Apache-2.0
 Source: https://crates.io/crates/num-conv/0.2.2
@@ -1991,9 +2002,9 @@ Source: https://crates.io/crates/serde_derive_internals/0.29.1
 Authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>; David Tolnay <dtolnay@gmail.com>
 License texts: 85ad950cce8752f7, 30fefc3a7d6a0041
 
-serde_json 1.0.154
+serde_json 1.0.157
 License: MIT OR Apache-2.0
-Source: https://crates.io/crates/serde_json/1.0.154
+Source: https://crates.io/crates/serde_json/1.0.157
 License texts: 85ad950cce8752f7, 30fefc3a7d6a0041
 
 serde_repr 0.1.21
@@ -2506,6 +2517,12 @@ Source: https://crates.io/crates/try-lock/0.2.5
 Authors: Sean McArthur <sean@seanmonstar.com>
 License texts: 381f992f70f7089d
 
+typed-path 0.13.0
+License: MIT OR Apache-2.0
+Source: https://crates.io/crates/typed-path/0.13.0
+Authors: Chip Senkbeil <chip@senkbeil.org>
+License texts: 85ad950cce8752f7, 30fefc3a7d6a0041
+
 typeid 1.0.3
 License: MIT OR Apache-2.0
 Source: https://crates.io/crates/typeid/1.0.3
@@ -2541,9 +2558,9 @@ Source: https://crates.io/crates/untrusted/0.9.0
 Authors: Brian Smith <brian@briansmith.org>
 License texts: a1fff344297822d3
 
-url 2.5.8
+url 2.5.9
 License: MIT OR Apache-2.0
-Source: https://crates.io/crates/url/2.5.8
+Source: https://crates.io/crates/url/2.5.9
 Authors: The rust-url developers
 License texts: 954f335b8baf5e1a, 7a8093fb4a93f23e
 
@@ -3112,6 +3129,12 @@ License: Unicode-3.0
 Source: https://crates.io/crates/zerovec-derive/0.11.7
 Authors: Manish Goregaokar <manishsmail@gmail.com>
 License texts: cde87abe221f413f
+
+zip 9.9.0
+License: MIT
+Source: https://crates.io/crates/zip/9.9.0
+Authors: Mathijs van de Nes <git@mathijs.vd-nes.nl>; Marli Frost <marli@frost.red>; Ryan Levick <ryan.levick@gmail.com>; Chris Hennick <hennickc@amazon.com>
+License texts: 6ac8711fb340c62c
 
 zlib-rs 0.6.8
 License: Zlib
@@ -13672,6 +13695,29 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+----- 6ac8711fb340c62c -----
+The MIT License (MIT)
+
+Copyright (c) 2014 Mathijs van de Nes
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ----- 6c1117dc530c1ffc -----
 MIT License
 
@@ -19906,6 +19952,29 @@ PackageDownloadLocation: git+https://github.com/tauri-apps/muda.git
 PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 
+----- b9b039b5058cfe96 -----
+The MIT License (MIT)
+
+Copyright (c) 2015 Carl Lerche + nix-rust Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
 ----- bb8278137f730fd0 -----
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -24545,6 +24614,22 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----- ee3c852dd133c6ca -----
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----- eefdbe714980ed70 -----
 Copyright (c) 2024 Mullvad VPN AB
