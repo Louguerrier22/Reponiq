@@ -72,6 +72,15 @@ jobs:
       - run: node scripts/release.mjs verify
       - if: ${{ !inputs.package_only }}
         run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+      - name: Verify Git identity for temporary repository tests
+        if: ${{ !inputs.package_only }}
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          if ! git var GIT_AUTHOR_IDENT >/dev/null || ! git var GIT_COMMITTER_IDENT >/dev/null; then
+            echo "::error::Git fixture commits require a runner with a usable Git identity."
+            exit 1
+          fi
       - if: ${{ !inputs.package_only }}
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - run: npm run tauri build -- --bundles ${{ matrix.bundles }}

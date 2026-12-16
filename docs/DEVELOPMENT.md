@@ -2,6 +2,10 @@
 
 Use Node.js 22, npm, stable Rust, Git, and the native [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for the host platform. Windows builds need Microsoft C++ Build Tools and WebView2. Linux builds need WebKitGTK 4.1, GTK, appindicator, OpenSSL, D-Bus, and packaging libraries.
 
+Native tests create temporary Git repositories and make local commits using the host identity. Git hooks stay enabled and must permit fixture commits. From a temporary directory outside the checkout, verify that `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` both succeed on the development machine or CI runner before running the suite.
+
+To check the appearance picker in Chromium, start `npm run dev -- --port 1429`. In a second terminal, run `node scripts/appearance-playwright.cjs` with Playwright 1.61.0 and its Chromium installed. The script resolves the optional Playwright package locally or from `NODE_PATH`. It injects a test bridge for native commands and saves screenshots to `.work/appearance-playwright/`. The live registry check runs separately with `cargo test --locked --manifest-path src-tauri/Cargo.toml --lib open_vsx:: -- --include-ignored`.
+
 Install dependencies with `npm ci`; both npm and Cargo lockfiles are committed. Start with `npm run tauri dev`. A plain `npm run dev` opens a web preview without native Git/database commands; browser tests inject fixtures only in the test harness.
 
 ```bash
@@ -26,7 +30,7 @@ Version 1.1 and later support signed updates for Windows NSIS and Linux AppImage
 
 `src/react/App.tsx` owns workspace orchestration, `src/react/lib/Modal.tsx` owns shared dialog focus behavior, and `src/lib/api.ts` owns typed IPC and filtering. `src-tauri/src/lib.rs` owns bounded worker commands, Git, SQLite, GitHub, and the tray. `src-tauri/src/storage.rs` owns the rename-compatible storage selection. Keep compatible database contracts and use isolated fixtures for tests.
 
-`components.json` configures the official shadcn CLI. Use reviewed registry items when developing UI components. The theme browser searches Open VSX when the VS Code tab opens. It reads workbench colours from the selected package or a local JSON file. The active palette and named looks work offline after saving. Check both light and dark modes and confirm that choosing a palette preserves the selected style. Component and block installation is a source-code change made during development.
+`components.json` configures the official shadcn CLI. Use reviewed registry items when developing UI components. The theme browser contacts Open VSX on explicit search, pagination, retry or extension selection. Opening the tab and typing must stay offline. It reads workbench colours from the selected package or a local JSON file. The active palette and named looks work offline after saving. Check both light and dark modes and confirm that choosing a palette preserves the selected style. Component and block installation is a source-code change made during development.
 
 ## Dependency notices
 
