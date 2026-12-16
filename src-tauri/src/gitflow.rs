@@ -791,28 +791,14 @@ pub(super) fn resolve_delete(path: &Path, file: &str, expected: &str) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::git_fixture;
 
     #[test]
     fn branch_switch_stashes_and_restores_index_and_untracked_files() {
         let repo = tempfile::tempdir().unwrap();
         let path = repo.path();
-        git(path, &["init", "-b", "main"]).unwrap();
-        git(
-            path,
-            &[
-                "-c",
-                "user.name=Test",
-                "-c",
-                "user.email=test@example.test",
-                "-c",
-                "commit.gpgsign=false",
-                "commit",
-                "--allow-empty",
-                "-m",
-                "initial",
-            ],
-        )
-        .unwrap();
+        git_fixture::init(path);
+        git(path, &["commit", "--allow-empty", "-m", "initial"]).unwrap();
         git(path, &["branch", "topic"]).unwrap();
         std::fs::write(path.join("staged"), "staged").unwrap();
         std::fs::write(path.join("untracked"), "untracked").unwrap();
@@ -836,16 +822,8 @@ mod tests {
             1
         );
     }
-    fn configure(path: &Path) {
-        git(path, &["config", "user.name", "Reponiq fixture"]).unwrap();
-        git(path, &["config", "user.email", "test@example.invalid"]).unwrap();
-        git(path, &["config", "commit.gpgsign", "false"]).unwrap();
+    fn preserve_line_endings(path: &Path) {
         git(path, &["config", "core.autocrlf", "false"]).unwrap();
-        let hooks = path.join(".fixture-hooks");
-        std::fs::create_dir_all(&hooks).unwrap();
-        git(path, &["config", "core.hooksPath", hooks.to_str().unwrap()]).unwrap();
-        // Keep the empty test-hook directory out of the working tree.
-        std::fs::write(path.join(".git/info/exclude"), ".fixture-hooks/\n").unwrap();
     }
 
     #[test]
@@ -854,8 +832,8 @@ mod tests {
 
         let repo = tempfile::tempdir().unwrap();
         let path = repo.path();
-        git(path, &["init", "-b", "main"]).unwrap();
-        configure(path);
+        git_fixture::init(path);
+        preserve_line_endings(path);
         git(path, &["commit", "--allow-empty", "-m", "initial"]).unwrap();
         assert!(stash(path).is_err());
 
@@ -877,8 +855,8 @@ mod tests {
     }
     fn fixture() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
-        git(dir.path(), &["init", "-b", "main"]).unwrap();
-        configure(dir.path());
+        git_fixture::init(dir.path());
+        preserve_line_endings(dir.path());
         dir
     }
     fn commit(path: &Path, file: &str, text: &str, message: &str) -> String {
@@ -1026,7 +1004,8 @@ mod tests {
             ],
         )
         .unwrap();
-        configure(&clone);
+        git_fixture::configure(&clone);
+        preserve_line_endings(&clone);
         commit(&clone, "file.txt", "remote change\n", "remote");
         push(&clone).unwrap();
         assert!(push(p).unwrap_err().contains("remote has changes"));
