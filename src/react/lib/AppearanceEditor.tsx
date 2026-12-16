@@ -207,7 +207,7 @@ function ThemeBrowser({
           onInteractOutside={event => event.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Discard theme changes?</DialogTitle>
-            <DialogDescription>Your preview and changes to saved looks will be lost.</DialogDescription>
+            <DialogDescription>Only unapplied edits will be lost. Previously saved looks will stay as they were.</DialogDescription>
           </DialogHeader>
           <div className="theme-settings-actions">
             <Button variant="secondary" onClick={() => setConfirmClose(false)}>Keep editing</Button>
@@ -218,7 +218,7 @@ function ThemeBrowser({
       <DialogHeader className="theme-browser-header">
         <DialogTitle>Change theme</DialogTitle>
         <Button ref={closeButton} className="theme-close" disabled={saving} aria-label="Close" onClick={requestClose}><X size={16} /></Button>
-        <DialogDescription>Choose a style. The VS Code tab searches Open VSX online.</DialogDescription>
+        <DialogDescription>Pair a style with VS Code colours or keep the built-in palette.</DialogDescription>
       </DialogHeader>
       <div className="theme-browser-toolbar">
         <ToggleGroup label="Theme source" value={source} disabled={saving} onchange={value => { setLoading(false); setSource(value); }}

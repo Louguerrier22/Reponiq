@@ -10,7 +10,9 @@ Normal Git error messages expose a generic status. Live logs additionally store 
 
 ## Theme downloads
 
-Opening the VS Code tab sends a catalogue request to Open VSX. Search text and the page offset go to `open-vsx.org`. Selecting an extension fetches its metadata and package from Open VSX or `openvsx.eclipsecontent.org`. Reponiq reads the manifest and colour files in memory without running extension code. The package limit is 24 MiB. Saved colours and personal looks stay in the local preferences database. Importing a local JSON file does not upload its contents.
+Opening **VS Code**, typing a query and importing a local file make no theme requests. **Search**, page navigation and retries send the submitted search text and page offset to `open-vsx.org`. The service also receives the connection IP address. Reponiq does not attach GitHub credentials, repository paths or saved look names. Selecting an extension fetches its metadata and package from Open VSX or `openvsx.eclipsecontent.org`. Reponiq reads the manifest and colour files in memory without running extension code. The package limit is 24 MiB. Saved colours and personal looks stay in the local preferences database. Removing a saved look and applying the change removes that snapshot from active preferences. Switch to Reponiq colours to clear the active imported palette. Existing backups may still contain older preferences.
+
+The [Eclipse privacy policy](https://www.eclipse.org/legal/privacy/) describes international processing and gives examples of retention periods for site activity. It does not specify a separate deadline for deleting registry API queries. Contact Eclipse about its records through that policy. For questions about a particular theme, check its licence on the extension overview as described in the [Open VSX FAQ](https://www.eclipse.org/legal/open-vsx-registry-faq/).
 
 ## Trust boundaries
 

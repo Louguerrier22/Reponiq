@@ -38,7 +38,7 @@ On Linux, Create and Clone require a parent folder owned by your account that ot
 
 Choose **Change theme** in setup or **Settings → General → Appearance**. Under **In app**, pick Classic, Frost, Aurora, Pulse or Paper. Open **Customise style** to adjust the accent, spacing, corners and effects.
 
-Choose **VS Code** to search Open VSX or **Import JSON** to open a local colour theme. Pick a variant to preview it with your style. Check Light, Dark and System before applying. **Use Reponiq colours** restores the built-in palette.
+In **VS Code**, select **Import JSON** for an offline file, or enter a theme name and choose **Search** to send the query to Open VSX. An empty search browses the catalogue. Pick a variant to preview it with your style. Check Light, Dark and System before applying. **Use Reponiq colours** restores the built-in palette.
 
 To reuse a combination, enter a name and choose **Add look**. **Apply theme** saves the active preview and any changes to saved looks. When you close the picker with unsaved changes, choose **Keep editing** or **Discard changes**.
 
