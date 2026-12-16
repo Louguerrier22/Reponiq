@@ -61,24 +61,55 @@ export function themeAttributes(theme: Theme, systemDark: boolean) {
     'data-theme-radius': theme.radius ?? preset.radius,
     'data-theme-density': theme.density ?? preset.density,
     'data-theme-text': theme.text_size ?? 'standard',
-    'data-theme-custom': mode === 'light' || theme.preset !== 'reponiq' || theme.palette !== null || theme.accent !== null || theme.imported ? '' : undefined,
+    'data-theme-custom': mode === 'light' || (theme.effects?.style ?? 'classic') !== 'classic' || theme.preset !== 'reponiq' || theme.palette !== null || theme.accent !== null || theme.imported ? '' : undefined,
   };
 }
 
 const sharedColors = ['background','foreground','card','popover','primary','primary-foreground','muted','muted-foreground','border','ring'] as const;
 const registryColors = ['card-foreground','popover-foreground','secondary','secondary-foreground','accent','accent-foreground','input','destructive','sidebar','sidebar-foreground','sidebar-primary','sidebar-primary-foreground','sidebar-accent','sidebar-accent-foreground','sidebar-border','sidebar-ring'] as const;
 export const registryVariables = [...sharedColors.map(key => '--'+key), ...registryColors.map(key => '--registry-'+key), '--radius'];
-export const appearanceVariables = [...registryVariables, '--surface-opacity', '--surface-blur'];
+const styleColors = ['--background', '--card', '--popover', '--input', '--muted', '--border', '--foreground', '--muted-foreground', '--primary', '--primary-foreground'] as const;
+const palettes = {
+  frost: {
+    dark: ['#102237', '#1c354d', '#172f46', '#112a40', '#284962', '#7096b4', '#ecf8ff', '#b2cee4', '#8edfff', '#082c42'],
+    light: ['#e2f2fd', '#f9fdff', '#f4fbff', '#e8f5ff', '#cde6fa', '#62829b', '#122e46', '#395b74', '#065c89', '#ffffff'],
+  },
+  aurora: {
+    dark: ['#17142c', '#252042', '#211c39', '#18162c', '#39305a', '#8578a9', '#f6f2ff', '#c9bee8', '#86f3d7', '#102d2b'],
+    light: ['#f1eaff', '#fdfaff', '#faf6ff', '#f6f1ff', '#e3dafa', '#8575a4', '#30234c', '#5d5079', '#006959', '#ffffff'],
+  },
+  pulse: {
+    dark: ['#100f1c', '#201e33', '#1d1a30', '#151326', '#372d4d', '#947eae', '#fff5fc', '#dbc0dc', '#ff8ac4', '#3c0725'],
+    light: ['#fff0f6', '#fffafd', '#fff7fb', '#fff3fa', '#f6dce9', '#a56d89', '#37142c', '#72405e', '#a01461', '#ffffff'],
+  },
+  paper: {
+    dark: ['#292622', '#36322b', '#322f29', '#25231f', '#484236', '#a29378', '#faf4e6', '#d3c7ae', '#e9bf83', '#352610'],
+    light: ['#f5f0e4', '#fffdf5', '#fffcf2', '#faf6ea', '#e9e1cf', '#8d7d60', '#312b21', '#605642', '#774618', '#ffffff'],
+  },
+} as const;
+
+export const appearanceVariables = [...registryVariables, '--input', '--surface-opacity', '--surface-blur'];
 
 export function themeVariables(theme: Theme, systemDark: boolean): Record<string, string> {
   const surface = { '--surface-opacity': (theme.effects?.opacity ?? 100)+'%', '--surface-blur': (theme.effects?.blur ?? 0)+'px' };
-  if (!theme.imported) return surface;
   const mode = themeAttributes(theme,systemDark)['data-theme-mode'];
+  if (!theme.imported) {
+    const style = theme.effects?.style ?? 'classic';
+    if (style === 'classic') return surface;
+    const palette = palettes[style][mode];
+    const tokens: Record<string, string> = {};
+    for (const [index, key] of styleColors.entries()) {
+      if (!theme.accent || !key.startsWith('--primary')) tokens[key] = palette[index];
+    }
+    if (!theme.accent) tokens['--ring'] = tokens['--primary'];
+    return { ...surface, ...tokens };
+  }
   const colors = theme.imported[mode];
   const entries = sharedColors.filter(key=>colors[key]).map(key=>['--'+key,colors[key]]);
   entries.push(...registryColors.filter(key=>colors[key]).map(key=>['--registry-'+key,colors[key]]));
   if (theme.radius===null && colors.radius) entries.push(['--radius',colors.radius]);
   const variables = Object.fromEntries(entries);
+  if (colors.background) variables['--input'] = colors.background;
   if (theme.accent) {
     for (const key of ['--primary','--primary-foreground','--ring']) delete variables[key];
   }

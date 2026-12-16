@@ -6,6 +6,28 @@ const light = { ...dark, background: "#fefefe" };
 const prior: Theme = { ...defaultTheme, mode: "system", imported: { name: "Existing", dark, light } };
 
 describe("Reponiq appearance", () => {
+  it("uses the system palette, honours custom accents and clears style colours on Classic", () => {
+    for (const style of Object.keys(styles) as (keyof typeof styles)[]) {
+      const theme: Theme = { ...defaultTheme, mode: "system", effects: effectsFor(style) };
+      const dark = themeVariables(theme, true);
+      const light = themeVariables(theme, false);
+      if (style === "classic") {
+        expect(dark["--background"]).toBeUndefined();
+        expect(themeAttributes(theme, true)["data-theme-custom"]).toBeUndefined();
+      } else {
+        expect(dark["--background"]).not.toBe(light["--background"]);
+        expect(dark["--primary"]).toBeTruthy();
+        expect(themeAttributes(theme, true)["data-theme-custom"]).toBe("");
+      }
+      const custom = themeVariables({ ...theme, accent: "rose" }, true);
+      expect(custom["--primary"]).toBeUndefined();
+      expect(custom["--background"]).toBe(dark["--background"]);
+    }
+  });
+  it("keeps imported input text on its matching editor background", () => {
+    const imported = { name: "Opposite panels", dark: { ...dark, card: "#eeeeee" }, light };
+    expect(themeVariables({ ...prior, imported }, true)["--input"]).toBe(dark.background);
+  });
   it("preserves imported colours across styles and mode changes", () => {
     for (const key of Object.keys(styles) as (keyof typeof styles)[]) {
       const theme = { ...prior, effects: effectsFor(key) };

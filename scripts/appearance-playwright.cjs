@@ -111,11 +111,21 @@ const assert = require("node:assert/strict");
           },
           { setup },
         );
+        await page.route("http://127.0.0.1:1429/**", route => {
+          const path = new URL(route.request().url()).pathname;
+          if (path === "/") return route.fulfill({ path: "dist/index.html" });
+          if (/^\/assets\/[\w.-]+$/.test(path)) return route.fulfill({ path: "dist" + path });
+          return route.abort();
+        });
         await page.goto("http://127.0.0.1:1429/");
         await page
           .getByText("Overview", { exact: true })
           .first()
           .waitFor({ state: "attached" });
+        if (setup) {
+          const activity = await page.locator(".latest-activity").first().evaluate(el => getComputedStyle(el).backgroundImage);
+          assert.match(activity, /linear-gradient/, "Classic preserves the overview gradient");
+        }
         if (!setup) {
           if (width === 390)
             await page.locator("[data-slot=sidebar-trigger]").click();
@@ -155,6 +165,37 @@ const assert = require("node:assert/strict");
             style.toLowerCase(),
           );
         }
+        if (!setup) {
+          for (const mode of ["Dark", "Light"]) {
+            const backgrounds = new Set();
+            for (const style of ["Paper", "Pulse", "Aurora", "Frost", "Classic"]) {
+              await dialog.locator(".look-row").filter({ hasText: style }).first().click();
+              await dialog.getByText(mode, { exact: true }).click();
+              const background = element => getComputedStyle(element).backgroundColor;
+              const preview = await dialog.locator(".theme-sample").evaluate(background);
+              await click("Apply theme");
+              await dialog.waitFor({ state: "hidden" });
+              const actual = await page.locator(".app-shell").evaluate(background);
+              assert.equal(actual, preview, style + " preview differs from workspace");
+              assert(!backgrounds.has(actual), mode + " " + style + " repeats workspace " + actual);
+              backgrounds.add(actual);
+              const panel = page.locator(".workspace-settings").first();
+              const effects = await panel.evaluate(element => {
+                const css = getComputedStyle(element);
+                return [css.backgroundImage, css.backdropFilter, css.boxShadow, css.borderTopStyle];
+              });
+              if (style === "Frost") assert.equal(effects[1], "blur(18px)");
+              if (style === "Aurora") assert.match(effects[0], /radial-gradient/);
+              if (style === "Paper") assert.deepEqual(effects.slice(2), ["none", "solid"]);
+              await page.waitForTimeout(250);
+              await shot(mode + "-" + style);
+              await click("Change theme");
+              await dialog.waitFor();
+              if (style === "Pulse") assert(await page.locator(".reponiq-ripple").count());
+            }
+          }
+          await dialog.locator(".look-row").filter({ hasText: "Frost" }).first().click();
+        }
         await btn("VS Code");
         await page
           .locator("input[type=file]")
@@ -166,6 +207,9 @@ const assert = require("node:assert/strict");
               '{"name":"Offline","colors":{"editor.background":"#152030"},}',
             ),
           });
+        await dialog.getByText("Back to results", { exact: true }).waitFor();
+        const sampleColor = () => dialog.locator(".theme-sample").evaluate(el => getComputedStyle(el).backgroundColor);
+        assert.equal(await sampleColor(), "rgb(21, 32, 48)");
         await btn("Back to results");
         assert.equal(
           await page.evaluate(() =>
@@ -220,6 +264,7 @@ const assert = require("node:assert/strict");
           "frost",
         );
         await click("Change theme");
+        assert.equal(await page.locator(".app-shell").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(31, 31, 31)");
         await btn("Work");
         await page.getByText("Active theme").waitFor();
         await btn("Pulse");

@@ -17,28 +17,39 @@
 [data-style="frost"] {
   --surface-wash: linear-gradient(135deg, #ffffff12, transparent 47%, #ffffff06);
 }
-:root[data-style]:is([data-shadow],[data-glow]) :is(.workspace-sidebar .sidebar,.modal,[data-slot="dialog-content"]),
+:root[data-style]:is([data-shadow],[data-glow]) :is(.workspace-sidebar .sidebar,.panel,.repository-card,.empty-large,.modal,[data-slot="dialog-content"]),
 .theme-sample:is([data-shadow],[data-glow]) .theme-sample-file {
   box-shadow: var(--surface-shadow), inset 0 0 28px var(--edge-light);
 }
+:root[data-theme-custom]:is([data-style="frost"],[data-style="aurora"]) :is(.panel,.repository-card,.empty-large),
 :root[data-style] :is(.workspace-sidebar .sidebar,.modal,[data-slot="dialog-content"],[data-slot="dropdown-menu-content"]),
 .theme-sample .theme-sample-header {
   background-image: var(--surface-wash);
 }
 @supports (backdrop-filter: blur(1px)) {
-  @media (prefers-reduced-transparency: no-preference) {
-    :root[data-surface] :is(.modal,[data-slot="dialog-content"],[data-slot="dropdown-menu-content"]),
+  @media not all and (prefers-reduced-transparency: reduce) {
+    :root[data-style][data-surface] :is(.modal,[data-slot="dialog-content"],[data-slot="dropdown-menu-content"]),
     .theme-sample[data-surface] .theme-sample-header {
       background-color: color-mix(in srgb, var(--popover) var(--surface-opacity), transparent);
       backdrop-filter: blur(var(--surface-blur));
     }
-    :root[data-surface] .workspace-sidebar .sidebar {
+    :root[data-style][data-surface] :is(.panel,.repository-card,.empty-large),
+    .theme-sample[data-surface] .theme-sample-file {
+      background-color: color-mix(in srgb, var(--card) var(--surface-opacity), transparent);
+      backdrop-filter: blur(var(--surface-blur));
+    }
+    :root[data-style][data-surface] .workspace-sidebar .sidebar {
       background-color: color-mix(in srgb, var(--registry-sidebar, var(--background)) var(--surface-opacity), transparent);
       backdrop-filter: blur(var(--surface-blur));
     }
   }
 }
-:root[data-style="paper"] :is(.panel,.repository-card,.sidebar,.modal,[data-slot="button"]),
+:root[data-style="frost"] .main-area,
+.theme-sample[data-style="frost"] .theme-sample-workspace {
+  background-image: radial-gradient(ellipse at top right, color-mix(in srgb, var(--primary) 20%, transparent), transparent 65%),
+    radial-gradient(ellipse at bottom left, color-mix(in srgb, var(--ring) 13%, transparent), transparent 55%);
+}
+:root[data-style="paper"][data-theme-custom] :is(.panel,.repository-card,.empty-large,.sidebar,.modal,[data-slot="button"]),
 .theme-sample[data-style="paper"] :is(.theme-sample-file,.theme-sample-header) {
   border: 1px solid color-mix(in srgb, var(--foreground) 30%, var(--background));
   box-shadow: none;
