@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.9 (Beta)
+
+- Mix VS Code colours with Classic, Frost, Aurora, Pulse or Paper. Preview changes and save named looks in setup or Appearance settings.
+- Search Open VSX for themes or import a local JSON or JSONC file offline. Reponiq reads colours without running extension code.
+- Existing saved colours stay available with the Classic style. Reponiq asks before discarding unsaved appearance changes.
+
 ## 1.2.8 (Beta)
 
 - Account sync skips a repository GitHub refuses, such as one in an organization that restricts third-party apps, and keeps updating CI status for the rest. The result names the skipped repositories. An expired token, rate limit or GitHub outage still stops the sync.
