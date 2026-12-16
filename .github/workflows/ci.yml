@@ -49,6 +49,23 @@ jobs:
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 45
     steps:
+      - name: Verify Git identity for temporary repository tests
+        if: ${{ !inputs.package_only }}
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          name=$(git config --global --get user.name || true)
+          email=$(git config --global --get user.email || true)
+          if [[ -z "$name" || -z "$email" ]]; then
+            echo "::error::Native tests require a globally configured Git name and email on the runner."
+            exit 1
+          fi
+          for role in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+            if ! actual=$(git var "$role") || [[ "$actual" != "$name <$email> "* ]]; then
+              echo "::error::Fixture author and committer must match the global Git identity."
+              exit 1
+            fi
+          done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
@@ -72,15 +89,6 @@ jobs:
       - run: node scripts/release.mjs verify
       - if: ${{ !inputs.package_only }}
         run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
-      - name: Verify Git identity for temporary repository tests
-        if: ${{ !inputs.package_only }}
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP"
-          if ! git var GIT_AUTHOR_IDENT >/dev/null || ! git var GIT_COMMITTER_IDENT >/dev/null; then
-            echo "::error::Git fixture commits require a runner with a usable Git identity."
-            exit 1
-          fi
       - if: ${{ !inputs.package_only }}
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - run: npm run tauri build -- --bundles ${{ matrix.bundles }}
