@@ -856,19 +856,10 @@ mod tests {
         let p = tempfile::tempdir().unwrap();
         let source_holder = initialize_local(p.path().to_str().unwrap(), "source").unwrap();
         let source = source_holder.path.clone();
-        git(&source, &["config", "user.name", "Fixture"]).unwrap();
-        git(
-            &source,
-            &["config", "user.email", "fixture@example.invalid"],
-        )
-        .unwrap();
+        crate::git_fixture::configure(&source);
         std::fs::write(source.join("readme.txt"), "example").unwrap();
         git(&source, &["add", "."]).unwrap();
-        git(
-            &source,
-            &["-c", "commit.gpgsign=false", "commit", "-m", "initial"],
-        )
-        .unwrap();
+        git(&source, &["commit", "-m", "initial"]).unwrap();
         let cloned = clone_local(
             p.path().to_str().unwrap(),
             "copy",

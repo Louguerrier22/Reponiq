@@ -220,6 +220,22 @@ fn git_binary() -> Result<PathBuf, String> {
 fn git(path: &Path, args: &[&str]) -> Result<String, String> {
     git_capture(path, args, true)
 }
+
+#[cfg(test)]
+mod git_fixture {
+    use super::{git, Path};
+
+    pub(super) fn init(path: &Path) {
+        git(path, &["init", "-b", "main"]).unwrap();
+        configure(path);
+    }
+
+    pub(super) fn configure(path: &Path) {
+        // Keep the host's Git identity and hooks. Fixture commits do not need a signing key.
+        git(path, &["config", "--local", "commit.gpgsign", "false"]).unwrap();
+    }
+}
+
 fn git_with_input(path: &Path, args: &[&str], input: &[u8]) -> Result<String, String> {
     git_capture_impl(path, args, true, None, None, false, Some(input))
 }
@@ -1980,12 +1996,7 @@ mod release_tests {
     use super::*;
     fn fixture() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
-        let result = Command::new("git")
-            .args(["init", "--initial-branch=main"])
-            .arg(dir.path())
-            .output()
-            .unwrap();
-        assert!(result.status.success());
+        git_fixture::init(dir.path());
         dir
     }
     #[test]
@@ -2283,9 +2294,6 @@ mod release_tests {
     fn commit_paths_includes_untracked_files_and_preserves_excluded_staging() {
         let dir = fixture();
         let path = dir.path();
-        git(path, &["config", "user.name", "Fixture"]).unwrap();
-        git(path, &["config", "user.email", "test@example.invalid"]).unwrap();
-        git(path, &["config", "commit.gpgsign", "false"]).unwrap();
         let dbdir = tempfile::tempdir().unwrap();
         let db = initialize(&dbdir.path().join("test.sqlite")).unwrap();
         db.execute(
@@ -2376,21 +2384,7 @@ mod release_tests {
         std::fs::write(dir.path().join("--cached"), "initial\n").unwrap();
         std::fs::write(dir.path().join("other.txt"), "other initial\n").unwrap();
         git(dir.path(), &["add", "--all"]).unwrap();
-        git(
-            dir.path(),
-            &[
-                "-c",
-                "user.name=Reponiq Test",
-                "-c",
-                "user.email=test@example.invalid",
-                "-c",
-                "commit.gpgsign=false",
-                "commit",
-                "-m",
-                "fixture",
-            ],
-        )
-        .unwrap();
+        git(dir.path(), &["commit", "-m", "fixture"]).unwrap();
         std::fs::write(dir.path().join("--cached"), "stage selected\n").unwrap();
         git(dir.path(), &["add", "--", "--cached"]).unwrap();
         std::fs::write(dir.path().join("--cached"), "unstaged selected\n").unwrap();

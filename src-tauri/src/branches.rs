@@ -248,30 +248,17 @@ fn is_link(metadata: &fs::Metadata) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::git_fixture;
 
     fn commit(path: &Path, message: &str) {
-        git(
-            path,
-            &[
-                "-c",
-                "user.name=Test",
-                "-c",
-                "user.email=test@example.test",
-                "-c",
-                "commit.gpgsign=false",
-                "commit",
-                "-m",
-                message,
-            ],
-        )
-        .unwrap();
+        git(path, &["commit", "-m", message]).unwrap();
     }
 
     #[test]
     fn stashing_preserves_ignored_contents_under_a_deleted_tracked_path() {
         let repo = tempfile::tempdir().unwrap();
         let path = repo.path();
-        git(path, &["init", "-b", "main"]).unwrap();
+        git_fixture::init(path);
         fs::write(path.join(".gitignore"), "local/\n").unwrap();
         fs::write(path.join("local"), "tracked file").unwrap();
         git(path, &["add", "."]).unwrap();
@@ -294,7 +281,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("repo");
         std::fs::create_dir(&path).unwrap();
-        git(&path, &["init", "-b", "main"]).unwrap();
+        git_fixture::init(&path);
         std::fs::write(path.join("README.md"), "base\n").unwrap();
         git(&path, &["add", "README.md"]).unwrap();
         commit(&path, "initial");
@@ -330,23 +317,8 @@ mod tests {
     fn explicit_remote_owner_is_used_for_duplicate_branch_names() {
         let repo = tempfile::tempdir().unwrap();
         let path = repo.path();
-        git(path, &["init", "-b", "main"]).unwrap();
-        git(
-            path,
-            &[
-                "-c",
-                "user.name=Test",
-                "-c",
-                "user.email=test@example.test",
-                "-c",
-                "commit.gpgsign=false",
-                "commit",
-                "--allow-empty",
-                "-m",
-                "initial",
-            ],
-        )
-        .unwrap();
+        git_fixture::init(path);
+        git(path, &["commit", "--allow-empty", "-m", "initial"]).unwrap();
         for remote in ["origin", "fork"] {
             git(
                 path,
@@ -393,7 +365,7 @@ mod tests {
     fn switch_from_detached_head_keeps_an_ignored_file_that_would_be_overwritten() {
         let repo = tempfile::tempdir().unwrap();
         let path = repo.path();
-        git(path, &["init", "-b", "main"]).unwrap();
+        git_fixture::init(path);
         std::fs::write(path.join(".gitignore"), "local.txt\n").unwrap();
         git(path, &["add", ".gitignore"]).unwrap();
         commit(path, "ignore local file");
@@ -417,7 +389,7 @@ mod tests {
     fn restore_refuses_to_overwrite_an_ignored_working_copy() {
         let repo = tempfile::tempdir().unwrap();
         let path = repo.path();
-        git(path, &["init", "-b", "main"]).unwrap();
+        git_fixture::init(path);
         std::fs::write(path.join(".gitignore"), "local.txt\n").unwrap();
         git(path, &["add", ".gitignore"]).unwrap();
         commit(path, "ignore local file");

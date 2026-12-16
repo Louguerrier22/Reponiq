@@ -754,32 +754,17 @@ pub async fn undo_local_commit(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::git_fixture;
 
     fn fixture(path: &Path) -> (String, String) {
-        git(path, &["init", "-b", "main"]).unwrap();
-        git(path, &["config", "user.name", "Fixture"]).unwrap();
-        git(path, &["config", "user.email", "fixture@example.test"]).unwrap();
+        git_fixture::init(path);
         fs::write(path.join("work.txt"), "first").unwrap();
         git(path, &["add", "work.txt"]).unwrap();
-        git(
-            path,
-            &["-c", "commit.gpgsign=false", "commit", "-m", "First"],
-        )
-        .unwrap();
+        git(path, &["commit", "-m", "First"]).unwrap();
         let first = git(path, &["rev-parse", "HEAD"]).unwrap();
         fs::write(path.join("work.txt"), "second").unwrap();
         git(path, &["add", "work.txt"]).unwrap();
-        git(
-            path,
-            &[
-                "-c",
-                "commit.gpgsign=false",
-                "commit",
-                "-m",
-                "Keep my message",
-            ],
-        )
-        .unwrap();
+        git(path, &["commit", "-m", "Keep my message"]).unwrap();
         (first, git(path, &["rev-parse", "HEAD"]).unwrap())
     }
 
